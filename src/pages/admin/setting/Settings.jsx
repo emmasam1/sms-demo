@@ -1,114 +1,232 @@
 // Settings.jsx
 import React, { useState } from "react";
-import { Row, Col, Card, Form, Input, Button, Select, Divider, Upload, message } from "antd";
-import { UploadOutlined, SaveOutlined } from "@ant-design/icons";
-
-const { Option } = Select;
-
-const sessions = ["2023/2024", "2024/2025", "2025/2026"];
-const terms = ["First Term", "Second Term", "Third Term"];
+import {
+  Row,
+  Col,
+  Card,
+  Form,
+  Input,
+  Button,
+  InputNumber,
+  message,
+  Upload,
+} from "antd";
+import { SaveOutlined, UploadOutlined } from "@ant-design/icons";
+import axios from "axios";
+import { useApp } from "../../../context/AppContext";
+import { useNavigate } from "react-router-dom";
 
 const Settings = () => {
+  const { token, API_BASE_URL } = useApp();
   const [form] = Form.useForm();
+  const [loading, setLoading] = useState(false);
+  const [logo, setLogo] = useState(null);
 
-  const handleSave = (values) => {
-    console.log("Settings saved:", values);
-    message.success("Settings updated successfully!");
+  const [messageApi, contextHolder] = message.useMessage();
+  const navigate = useNavigate();
+
+  const handleSave = async (values) => {
+    if (!token) {
+      return messageApi.error("Authentication required");
+    }
+
+    try {
+      setLoading(true);
+
+      const formData = new FormData();
+
+      formData.append("name", values.name);
+      formData.append("address", values.address);
+      formData.append("state", values.state);
+      formData.append("city", values.city);
+      formData.append("email", values.email || "");
+      formData.append("phone", values.phone || "");
+      formData.append(
+        "pinDurationTerms",
+        values.pinDurationTerms || 1
+      );
+      formData.append(
+        "pinPriceNaira",
+        values.pinPriceNaira || 3000
+      );
+      formData.append(
+        "autoPromoteDelayDays",
+        values.autoPromoteDelayDays || 21
+      );
+
+      if (logo) {
+        formData.append("logo", logo);
+      }
+
+      await axios.post(
+        `${API_BASE_URL}/api/school/setup`,
+        formData,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "multipart/form-data",
+          },
+        }
+      );
+
+      messageApi.success("School settings saved successfully");
+
+      setTimeout(() => {
+        navigate("/admin/dashboard");
+      }, 1500);
+
+    } catch (error) {
+      console.log(error);
+
+      messageApi.error(
+        error.response?.data?.message ||
+          error.message ||
+          "Failed to save settings"
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
-    <div className="space-y-6">
-      <Row gutter={[16, 16]}>
-        {/* General Settings */}
-        <Col xs={24} md={12}>
-          <Card title="General Settings" className="rounded-xl shadow-md">
+    <div>
+      {contextHolder}
+
+      <Row justify="center">
+        <Col xs={24} lg={18}>
+          <Card title="School Setup">
             <Form layout="vertical" form={form} onFinish={handleSave}>
-              <Form.Item label="School Name" name="schoolName" rules={[{ required: true }]}>
-                <Input placeholder="Enter school name" />
+              
+              <Row gutter={16}>
+                <Col xs={24} md={12}>
+                  <Form.Item
+                    label="School Name"
+                    name="name"
+                    rules={[
+                      {
+                        required: true,
+                        message: "School name is required",
+                      },
+                    ]}
+                  >
+                    <Input placeholder="Enter School Name" />
+                  </Form.Item>
+                </Col>
+
+                <Col xs={24} md={12}>
+                  <Form.Item label="Email Address" name="email">
+                    <Input placeholder="school@email.com" />
+                  </Form.Item>
+                </Col>
+              </Row>
+
+              <Form.Item
+                label="School Address"
+                name="address"
+                rules={[
+                  {
+                    required: true,
+                    message: "Address is required",
+                  },
+                ]}
+              >
+                <Input.TextArea rows={3} />
               </Form.Item>
 
-              <Form.Item label="School Address" name="schoolAddress">
-                <Input.TextArea rows={2} placeholder="Enter school address" />
-              </Form.Item>
+              <Row gutter={16}>
+                <Col xs={24} md={12}>
+                  <Form.Item
+                    label="State"
+                    name="state"
+                    rules={[
+                      {
+                        required: true,
+                        message: "State is required",
+                      },
+                    ]}
+                  >
+                    <Input placeholder="Enter state" />
+                  </Form.Item>
+                </Col>
+
+                <Col xs={24} md={12}>
+                  <Form.Item
+                    label="City"
+                    name="city"
+                    rules={[
+                      {
+                        required: true,
+                        message: "City is required",
+                      },
+                    ]}
+                  >
+                    <Input placeholder="Enter city" />
+                  </Form.Item>
+                </Col>
+              </Row>
 
               <Form.Item label="Phone Number" name="phone">
                 <Input placeholder="Enter phone number" />
               </Form.Item>
 
-              <Form.Item label="Email" name="email">
-                <Input type="email" placeholder="Enter email address" />
-              </Form.Item>
-
-              <Form.Item label="School Logo" name="logo">
-                <Upload>
-                  <Button icon={<UploadOutlined />}>Upload Logo</Button>
+              {/* LOGO UPLOAD */}
+              <Form.Item label="School Logo">
+                <Upload
+                  listType="picture-card"
+                  maxCount={1}
+                  beforeUpload={(file) => {
+                    setLogo(file);
+                    return false; // stop auto upload
+                  }}
+                  onRemove={() => setLogo(null)}
+                >
+                  <div>
+                    <UploadOutlined />
+                    <div style={{ marginTop: 8 }}>Upload Logo</div>
+                  </div>
                 </Upload>
               </Form.Item>
 
-              <Button type="primary" htmlType="submit" icon={<SaveOutlined />}>
-                Save Changes
-              </Button>
-            </Form>
-          </Card>
-        </Col>
+              <Row gutter={16}>
+                <Col xs={24} md={8}>
+                  <Form.Item
+                    label="PIN Duration (Terms)"
+                    name="pinDurationTerms"
+                    initialValue={1}
+                  >
+                    <InputNumber min={1} style={{ width: "100%" }} />
+                  </Form.Item>
+                </Col>
 
-        {/* Academic Settings */}
-        <Col xs={24} md={12}>
-          <Card title="Academic Settings" className="rounded-xl shadow-md">
-            <Form layout="vertical" onFinish={handleSave}>
-              <Form.Item label="Current Session" name="session" rules={[{ required: true }]}>
-                <Select placeholder="Select session">
-                  {sessions.map((s) => (
-                    <Option key={s} value={s}>
-                      {s}
-                    </Option>
-                  ))}
-                </Select>
-              </Form.Item>
+                <Col xs={24} md={8}>
+                  <Form.Item
+                    label="PIN Price (₦)"
+                    name="pinPriceNaira"
+                    initialValue={3000}
+                  >
+                    <InputNumber min={0} style={{ width: "100%" }} />
+                  </Form.Item>
+                </Col>
 
-              <Form.Item label="Current Term" name="term" rules={[{ required: true }]}>
-                <Select placeholder="Select term">
-                  {terms.map((t) => (
-                    <Option key={t} value={t}>
-                      {t}
-                    </Option>
-                  ))}
-                </Select>
-              </Form.Item>
+                <Col xs={24} md={8}>
+                  <Form.Item
+                    label="Auto Promote Delay (Days)"
+                    name="autoPromoteDelayDays"
+                    initialValue={21}
+                  >
+                    <InputNumber min={1} style={{ width: "100%" }} />
+                  </Form.Item>
+                </Col>
+              </Row>
 
-              <Form.Item label="PIN Price (₦)" name="pinPrice">
-                <Input type="number" placeholder="e.g. 500" />
-              </Form.Item>
-
-              <Button type="primary" htmlType="submit" icon={<SaveOutlined />}>
-                Save Changes
-              </Button>
-            </Form>
-          </Card>
-        </Col>
-      </Row>
-
-      <Divider />
-
-      {/* Account Settings */}
-      <Row gutter={[16, 16]}>
-        <Col xs={24} md={12}>
-          <Card title="Admin Account Settings" className="rounded-xl shadow-md">
-            <Form layout="vertical" onFinish={handleSave}>
-              <Form.Item label="Admin Name" name="adminName">
-                <Input placeholder="Enter your name" />
-              </Form.Item>
-
-              <Form.Item label="Admin Email" name="adminEmail">
-                <Input type="email" placeholder="Enter your email" />
-              </Form.Item>
-
-              <Form.Item label="Password" name="password">
-                <Input.Password placeholder="Enter new password" />
-              </Form.Item>
-
-              <Button type="primary" htmlType="submit" icon={<SaveOutlined />}>
-                Update Account
+              <Button
+                type="primary"
+                htmlType="submit"
+                icon={<SaveOutlined />}
+                loading={loading}
+                size="large"
+              >
+                Save Settings
               </Button>
             </Form>
           </Card>
