@@ -7,7 +7,7 @@ const AppContext = createContext();
 
 export const AppProvider = ({ children }) => {
   // const API_BASE_URL = "https://scholas-v2.onrender.com";
-  const API_BASE_URL = "https://smart-demo-dzh7.onrender.com";
+  const API_BASE_URL = "https://scholas-u2ga.onrender.com";
   const SECRET_KEY = import.meta.env.VITE_SECRET_KEY || "fallback-secret-key";
 
   const navigate = useNavigate(); // ✅ FIXED
